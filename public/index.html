@@ -615,23 +615,51 @@
             $('btn-mute').textContent = isMuted ? s.unmute : s.mute;
         }
 
-        function speak(text, lang, callback) {
-            if (isMuted || !text) { if (callback) callback(); return; }
-            synth.cancel();
-            const u = new SpeechSynthesisUtterance(text);
-            const voices = synth.getVoices();
-            if (lang === 'zh') {
-                u.voice = voices.find(v => v.lang.startsWith('zh')) || voices[0];
-                u.lang = 'zh-CN';
-            } else {
-                u.voice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Microsoft'))) || voices.find(v => v.lang.startsWith('en')) || voices[0];
-                u.lang = 'en-US';
+        // Use pre-generated ElevenLabs audio files
+        let currentAudio = null;
+
+        function speak(text, lang, callback, audioKey) {
+            // Display the text regardless of mute
+            $('narration').classList.add('active');
+            $('narration-text').textContent = text;
+
+            if (isMuted || !audioKey) {
+                // If muted, wait a bit then continue
+                setTimeout(() => {
+                    $('narration').classList.remove('active');
+                    if (callback) callback();
+                }, 2000);
+                return;
             }
-            u.rate = 0.95;
-            u.onstart = () => { $('narration').classList.add('active'); $('narration-text').textContent = text; };
-            u.onend = () => { $('narration').classList.remove('active'); if (callback) callback(); };
-            u.onerror = () => { $('narration').classList.remove('active'); if (callback) callback(); };
-            synth.speak(u);
+
+            // Stop any currently playing audio
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+
+            // Create audio element for pre-generated file
+            const audioFile = `audio/${lang}_${audioKey}.mp3`;
+            currentAudio = new Audio(audioFile);
+
+            currentAudio.onended = () => {
+                $('narration').classList.remove('active');
+                currentAudio = null;
+                if (callback) callback();
+            };
+
+            currentAudio.onerror = (e) => {
+                console.log('Audio error:', audioFile, e);
+                $('narration').classList.remove('active');
+                currentAudio = null;
+                if (callback) callback();
+            };
+
+            currentAudio.play().catch(e => {
+                console.log('Play error:', e);
+                $('narration').classList.remove('active');
+                if (callback) callback();
+            });
         }
 
         function addActor(data, lang) {
@@ -651,7 +679,11 @@
         function toggleMute() {
             isMuted = !isMuted;
             $('btn-mute').textContent = isMuted ? SCRIPTS[currentLang].unmute : SCRIPTS[currentLang].mute;
-            if (isMuted) { synth.cancel(); $('narration').classList.remove('active'); }
+            if (isMuted && currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+                $('narration').classList.remove('active');
+            }
         }
 
         function showScripts() {
@@ -682,9 +714,7 @@
                         await new Promise(resolve => {
                             speak(script.text, lang, () => {
                                 setTimeout(resolve, 500); // Small pause between narrations
-                            });
-                            // Fallback timeout in case speech fails
-                            setTimeout(resolve, script.delay);
+                            }, step.key);
                         });
                         break;
                     case 'phase':
