@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERC-8004 Trust Layer Demo</title>
+    <meta name="description"
+        content="Interactive demonstration of ERC-8004 Trust Layer for verifiable micro-betting decisions">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --accent: #3b82f6;
+            --success: #22c55e;
+            --error: #ef4444;
+            --warn: #eab308;
+            --border: #334155;
+            --muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            font-weight: 800;
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: #fff;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn.sec {
+            background: #475569;
+        }
+
+        .btn.zh {
+            background: linear-gradient(135deg, #ef4444, #f97316);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .phase-box {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--card), #2d3f5a);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .phase-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+
+        .narration-box {
+            display: none;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid var(--accent);
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin-top: 12px;
+        }
+
+        .narration-box.active {
+            display: block;
+        }
+
+        .narration-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .narration-dot {
+            width: 14px;
+            height: 14px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .narration-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+
+        .narration-text {
+            font-size: 1rem;
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        .panel {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+        }
+
+        .event {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+            animation: slideIn 0.4s;
+            font-size: 0.85rem;
+        }
+
+        .event.odds {
+            border-left-color: var(--warn);
+        }
+
+        .event.decision {
+            border-left-color: var(--error);
+        }
+
+        .event.success {
+            border-left-color: var(--success);
+        }
+
+        .event.blockchain {
+            border-left-color: #8b5cf6;
+        }
+
+        .event.current {
+            background: rgba(59, 130, 246, 0.2);
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.3);
+            border: 1px solid var(--accent);
+        }
+
+        .event-hdr {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .event-title {
+            font-weight: 600;
+        }
+
+        .hash {
+            font-family: monospace;
+            font-size: 0.65rem;
+            color: #64748b;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+
+        .actor {
+            background: rgba(15, 23, 42, 0.6);
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            animation: slideIn 0.4s;
+        }
+
+        .actor-hdr {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .actor-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .actor-icon.op {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+        }
+
+        .actor-icon.val {
+            background: linear-gradient(135deg, #22c55e, #14b8a6);
+        }
+
+        .actor-name {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .actor-role {
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-top: 6px;
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .summary-box {
+            grid-column: 1 / -1;
+            display: none;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid var(--success);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .summary-box.visible {
+            display: block;
+        }
+
+        .summary-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 10px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.visible {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 12px;
+            max-width: 700px;
+            max-height: 75vh;
+            overflow-y: auto;
+            padding: 24px;
+            border: 1px solid var(--border);
+        }
+
+        .modal-hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .script-sec {
+            margin-bottom: 16px;
+        }
+
+        .script-lbl {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .script-txt {
+            font-size: 0.9rem;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                max-height: 40vh;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1 id="title">ERC-8004 Trust Layer Demo</h1>
+
+    <div class="controls">
+        <button id="btn-en" class="btn" onclick="startDemo('en')">▶ Start Demo (English)</button>
+        <button id="btn-zh" class="btn zh" onclick="startDemo('zh')">▶ 开始演示 (中文)</button>
+        <button id="btn-mute" class="btn sec" onclick="toggleMute()" style="display:none;">🔇 Mute</button>
+        <button id="btn-script" class="btn sec" onclick="showScripts()" style="display:none;">📜 View Script</button>
+    </div>
+
+    <div class="container">
+        <div class="phase-box">
+            <div class="phase-name" id="phase-name">Ready to Start</div>
+            <div class="narration-box" id="narration">
+                <div class="narration-header">
+                    <div class="narration-dot"></div>
+                    <span class="narration-label" id="narration-label">🔊 Narrating</span>
+                </div>
+                <div class="narration-text" id="narration-text"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title" id="lbl-agents">Registered Agents</div>
+            <div id="actors"></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title" id="lbl-events">Event Stream</div>
+            <div id="events"></div>
+        </div>
+
+        <div class="summary-box" id="summary">
+            <div class="summary-title" id="summary-title">✅ Demonstration Complete</div>
+            <div id="summary-text"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-hdr">
+                <div style="font-size:1.1rem;font-weight:700;" id="modal-title">📜 Full Narration Script</div>
+                <button class="modal-close" onclick="hideScripts()">×</button>
+            </div>
+            <div id="script-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===========================================
+        // NARRATION SCRIPTS (English & Chinese)
+        // ===========================================
+        const SCRIPTS = {
+            en: {
+                title: 'ERC-8004 Trust Layer Demo',
+                agents: 'Registered Agents',
+                events: 'Event Stream',
+                complete: '✅ Demonstration Complete',
+                fullScript: '📜 Full Narration Script',
+                narrating: '🔊 Narrating',
+                mute: '🔇 Mute',
+                unmute: '🔊 Unmute',
+                operator: 'Operator',
+                validator: 'Validator',
+                narration: {
+                    intro: { text: `Welcome to the ERC 8004 Trust Layer demonstration. Before we begin, let me explain a key concept: a hash. A hash is a digital fingerprint. When you run any data through a hash function, you get a unique fixed-length string. If even one bit changes, the hash completely changes. This makes hashes perfect for proving data existed at a specific time and hasn't been tampered with. In this demo, we hash video frames, odds updates, and bet decisions to create undeniable proof of what happened when.`, delay: 32000 },
+                    phase1_intro: { text: `Phase 1: Agent Registration. The ERC 8004 Identity Registry is where all participants register themselves as Agents with unique IDs, represented as NFTs on chain.`, delay: 12000 },
+                    phase1_operator: { text: `We're registering a Sportsbook Operator called DraftKings Demo. This operator runs the betting platform, streams video, and makes decisions to accept or reject bets.`, delay: 10000 },
+                    phase1_validator: { text: `Next, we register a TEE Validator. TEE stands for Trusted Execution Environment. This neutral party can re-verify disputed decisions with cryptographic proof.`, delay: 10000 },
+                    phase2_intro: { text: `Phase 2: Live Event Simulation. As video frames are streamed and odds are updated, each event is hashed. This captures WHAT was delivered WHEN.`, delay: 10000 },
+                    phase2_frame1: { text: `Video Frame 1001 is now being hashed. This captures the exact video content delivered at this timestamp.`, delay: 7000 },
+                    phase2_odds_open: { text: `The betting market is now OPEN at odds of 1.5. Users can place bets on this market.`, delay: 7000 },
+                    phase2_frame2: { text: `Video Frame 1002 is hashed. Continuous hashing creates a complete timeline.`, delay: 6000 },
+                    phase2_odds_close: { text: `Goal scored! The market immediately closes at T plus 160 milliseconds. Any bet after this is late.`, delay: 8000 },
+                    phase3_intro: { text: `Phase 3: User Betting. A user attempts to place a bet. Did it arrive before or after market close?`, delay: 8000 },
+                    phase3_bet: { text: `User places bet at T plus 200 milliseconds. But the market closed at T plus 160. This bet is 40 milliseconds late!`, delay: 9000 },
+                    phase3_reject: { text: `The operator correctly rejects the bet. The decision is logged with links to frame and odds hashes as evidence.`, delay: 9000 },
+                    phase4_intro: { text: `Phase 4: Blockchain Commitment. All hashes are combined into a Merkle Tree and committed on-chain.`, delay: 8000 },
+                    phase4_commit: { text: `The Merkle Root is committed to blockchain. This data is now immutable. Anyone can verify proofs against this root.`, delay: 9000 },
+                    phase5_intro: { text: `Phase 5: Dispute Resolution. The user claims they bet before the goal. We use cryptographic verification.`, delay: 9000 },
+                    phase5_dispute: { text: `The user disputes: I bet before the goal! With ERC 8004, we have mathematical proof to resolve this.`, delay: 9000 },
+                    phase5_tee_start: { text: `A validation request is sent to the TEE Validator running in AWS Nitro Enclave.`, delay: 7000 },
+                    phase5_tee_execute: { text: `The TEE re-runs the logic: Bet time versus Market close time. The bet arrived AFTER market close.`, delay: 9000 },
+                    phase5_tee_verdict: { text: `Verdict: Correct. The TEE confirms the operator was right. Hardware-signed, mathematically proven.`, delay: 9000 },
+                    phase5_onchain: { text: `The validation is permanently recorded on-chain. Anyone can query this result.`, delay: 7000 },
+                    phase6_intro: { text: `Phase 6: Reputation Update. Positive feedback is automatically recorded.`, delay: 6000 },
+                    phase6_update: { text: `Operator receives plus 100 reputation. Users, regulators, and insurers can query this score.`, delay: 8000 },
+                    phase6_summary: { text: `The operator now has public, on-chain reputation for fairness.`, delay: 6000 },
+                    conclusion: { text: `Demonstration complete. You've witnessed the full ERC 8004 Trust Layer: Identity, Proof-of-Latency, Blockchain, TEE Validation, and Reputation. Thank you for watching.`, delay: 12000 }
+                }
+            },
+            zh: {
+                title: 'ERC-8004 信任层演示',
+                agents: '已注册代理',
+                events: '事件流',
+                complete: '✅ 演示完成',
+                fullScript: '📜 完整解说脚本',
+                narrating: '🔊 正在解说',
+                mute: '🔇 静音',
+                unmute: '🔊 取消静音',
+                operator: '运营商',
+                validator: '验证器',
+                narration: {
+                    intro: { text: `欢迎观看ERC 8004信任层演示。在开始之前，让我解释一个关键概念：哈希。哈希是一种数字指纹。当你将任何数据通过哈希函数运行时，会得到一个唯一的固定长度字符串。如果哪怕一个比特发生变化，哈希值就会完全改变。这使得哈希非常适合证明数据在特定时间存在且未被篡改。在这个演示中，我们对视频帧、赔率更新和投注决定进行哈希，以创建不可否认的证明。`, delay: 38000 },
+                    phase1_intro: { text: `第一阶段：代理注册。ERC 8004身份注册表让所有参与者注册为具有唯一ID的代理，以链上NFT形式表示。`, delay: 12000 },
+                    phase1_operator: { text: `我们正在注册一个名为DraftKings Demo的体育博彩运营商。该运营商运行投注平台，流式传输视频，并决定接受或拒绝投注。`, delay: 12000 },
+                    phase1_validator: { text: `接下来注册TEE验证器。TEE是可信执行环境。这个中立方可以通过密码学证明重新验证争议决定。`, delay: 12000 },
+                    phase2_intro: { text: `第二阶段：实时事件模拟。当视频帧和赔率更新时，每个事件都会被哈希。这记录了什么内容在什么时间被传递。`, delay: 12000 },
+                    phase2_frame1: { text: `视频帧1001正在被哈希。这捕获了此时间戳传递的确切视频内容。`, delay: 9000 },
+                    phase2_odds_open: { text: `投注市场现在以1.5的赔率开放。用户可以在此市场下注。`, delay: 9000 },
+                    phase2_frame2: { text: `视频帧1002被哈希。连续哈希创建完整的时间线。`, delay: 7000 },
+                    phase2_odds_close: { text: `进球了！市场在T加160毫秒时立即关闭。此后的任何投注都是迟到的。`, delay: 9000 },
+                    phase3_intro: { text: `第三阶段：用户投注。用户尝试下注。投注是在市场关闭前还是后到达？`, delay: 9000 },
+                    phase3_bet: { text: `用户在T加200毫秒时下注。但市场在T加160时关闭。这个投注迟到了40毫秒！`, delay: 11000 },
+                    phase3_reject: { text: `运营商正确拒绝了投注。决定与帧哈希和赔率哈希链接作为证据被记录。`, delay: 11000 },
+                    phase4_intro: { text: `第四阶段：区块链承诺。所有哈希被合并到默克尔树中并提交到链上。`, delay: 9000 },
+                    phase4_commit: { text: `默克尔根已提交到区块链。此数据现在不可变。任何人都可以验证此根的证明。`, delay: 11000 },
+                    phase5_intro: { text: `第五阶段：争议解决。用户声称在进球前下注。我们使用密码学验证。`, delay: 9000 },
+                    phase5_dispute: { text: `用户争议：我在进球前下注了！通过ERC 8004，我们有数学证明来解决这个问题。`, delay: 11000 },
+                    phase5_tee_start: { text: `验证请求被发送到运行在AWS Nitro安全区的TEE验证器。`, delay: 9000 },
+                    phase5_tee_execute: { text: `TEE重新运行逻辑：投注时间对比市场关闭时间。投注在市场关闭后到达。`, delay: 11000 },
+                    phase5_tee_verdict: { text: `判决：正确。TEE确认运营商是对的。硬件签名，数学证明。`, delay: 9000 },
+                    phase5_onchain: { text: `验证结果永久记录在链上。任何人都可以查询此结果。`, delay: 9000 },
+                    phase6_intro: { text: `第六阶段：声誉更新。正面反馈被自动记录。`, delay: 7000 },
+                    phase6_update: { text: `运营商获得加100声誉。用户、监管机构和保险公司都可以查询此分数。`, delay: 9000 },
+                    phase6_summary: { text: `运营商现在拥有公开的链上公平声誉。`, delay: 7000 },
+                    conclusion: { text: `演示完成。您刚刚见证了完整的ERC 8004信任层：身份、延迟证明、区块链、TEE验证和声誉。感谢观看。`, delay: 12000 }
+                }
+            }
+        };
+
+        // ===========================================
+        // DEMO SIMULATION DATA
+        // ===========================================
+        const DEMO_EVENTS = [
+            { type: 'narrate', key: 'intro' },
+            { type: 'phase', name: { en: 'Phase 1: Agent Registration', zh: '第一阶段：代理注册' } },
+            { type: 'narrate', key: 'phase1_intro' },
+            { type: 'actor', id: 1, name: 'DraftKings-Demo', roleKey: 'operator', icon: '🏢', cls: 'op' },
+            { type: 'narrate', key: 'phase1_operator' },
+            { type: 'actor', id: 2, name: 'AWS-Nitro-Validator-1', roleKey: 'validator', icon: '🔐', cls: 'val' },
+            { type: 'narrate', key: 'phase1_validator' },
+            { type: 'phase', name: { en: 'Phase 2: Live Event Simulation', zh: '第二阶段：实时事件模拟' } },
+            { type: 'narrate', key: 'phase2_intro' },
+            { type: 'event', time: 'T+0ms', title: 'Frame #1001', hash: '0x2ce2c574...', eventType: '' },
+            { type: 'narrate', key: 'phase2_frame1' },
+            { type: 'event', time: 'T+10ms', title: { en: 'OPEN @ 1.5', zh: '开放 @ 1.5' }, hash: '0xf1955778...', eventType: 'odds' },
+            { type: 'narrate', key: 'phase2_odds_open' },
+            { type: 'event', time: 'T+100ms', title: 'Frame #1002', hash: '0xd3a7b5fc...', eventType: '' },
+            { type: 'narrate', key: 'phase2_frame2' },
+            { type: 'event', time: 'T+160ms', title: { en: '⚽ CLOSED (GOAL!)', zh: '⚽ 已关闭（进球！）' }, hash: '0xa80fe271...', eventType: 'decision' },
+            { type: 'narrate', key: 'phase2_odds_close' },
+            { type: 'phase', name: { en: 'Phase 3: User Betting', zh: '第三阶段：用户投注' } },
+            { type: 'narrate', key: 'phase3_intro' },
+            { type: 'event', time: 'T+200ms', title: { en: '🎲 User bets on "Next Goal"', zh: '🎲 用户下注"下一球"' }, eventType: '' },
+            { type: 'narrate', key: 'phase3_bet' },
+            { type: 'event', time: 'T+210ms', title: { en: '⛔ REJECTED (Late Bet)', zh: '⛔ 已拒绝（迟到投注）' }, eventType: 'decision' },
+            { type: 'narrate', key: 'phase3_reject' },
+            { type: 'phase', name: { en: 'Phase 4: Blockchain Commitment', zh: '第四阶段：区块链承诺' } },
+            { type: 'narrate', key: 'phase4_intro' },
+            { type: 'event', time: 'CHAIN', title: { en: 'Merkle Root Committed (5 leaves)', zh: '默克尔根已提交（5个叶子）' }, hash: '0x03c4b5a2...', eventType: 'blockchain' },
+            { type: 'narrate', key: 'phase4_commit' },
+            { type: 'phase', name: { en: 'Phase 5: Dispute Resolution', zh: '第五阶段：争议解决' } },
+            { type: 'narrate', key: 'phase5_intro' },
+            { type: 'event', time: 'DISPUTE', title: { en: '⚠️ User disputes: "I bet before the goal!"', zh: '⚠️ 用户争议："我在进球前下注了！"' }, eventType: 'decision' },
+            { type: 'narrate', key: 'phase5_dispute' },
+            { type: 'event', time: 'TEE', title: { en: 'Request → AWS-Nitro-Validator-1', zh: '请求 → AWS-Nitro-Validator-1' }, hash: '0x3d7be3b8...', eventType: '' },
+            { type: 'narrate', key: 'phase5_tee_start' },
+            { type: 'event', time: 'TEE', title: { en: '🔒 Re-executing in enclave...', zh: '🔒 在安全区内重新执行...' }, eventType: '' },
+            { type: 'narrate', key: 'phase5_tee_execute' },
+            { type: 'event', time: 'TEE', title: { en: '✅ Verdict: CORRECT', zh: '✅ 判决：正确' }, eventType: 'success' },
+            { type: 'narrate', key: 'phase5_tee_verdict' },
+            { type: 'event', time: 'CHAIN', title: { en: 'Validation Recorded: Score 100', zh: '验证已记录：分数100' }, eventType: 'success' },
+            { type: 'narrate', key: 'phase5_onchain' },
+            { type: 'phase', name: { en: 'Phase 6: Reputation Update', zh: '第六阶段：声誉更新' } },
+            { type: 'narrate', key: 'phase6_intro' },
+            { type: 'event', time: 'REP', title: { en: '🏆 +100 Reputation (TEE Verified)', zh: '🏆 +100 声誉（TEE已验证）' }, eventType: 'success' },
+            { type: 'badge', actorId: 1 },
+            { type: 'narrate', key: 'phase6_update' },
+            { type: 'event', time: 'FINAL', title: { en: 'Operator Reputation: 100/100', zh: '运营商声誉：100/100' }, eventType: 'success' },
+            { type: 'narrate', key: 'phase6_summary' },
+            { type: 'narrate', key: 'conclusion' },
+            { type: 'complete' }
+        ];
+
+        // ===========================================
+        // STATE & DOM
+        // ===========================================
+        let currentLang = 'en';
+        let isMuted = false;
+        let isRunning = false;
+        let allScripts = {};
+        const synth = window.speechSynthesis;
+
+        function $(id) { return document.getElementById(id); }
+
+        function updateUI(lang) {
+            const s = SCRIPTS[lang];
+            $('title').textContent = s.title;
+            $('lbl-agents').textContent = s.agents;
+            $('lbl-events').textContent = s.events;
+            $('summary-title').textContent = s.complete;
+            $('modal-title').textContent = s.fullScript;
+            $('narration-label').textContent = s.narrating;
+            $('btn-mute').textContent = isMuted ? s.unmute : s.mute;
+        }
+
+        function speak(text, lang, callback) {
+            if (isMuted || !text) { if (callback) callback(); return; }
+            synth.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            const voices = synth.getVoices();
+            if (lang === 'zh') {
+                u.voice = voices.find(v => v.lang.startsWith('zh')) || voices[0];
+                u.lang = 'zh-CN';
+            } else {
+                u.voice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Microsoft'))) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+                u.lang = 'en-US';
+            }
+            u.rate = 0.95;
+            u.onstart = () => { $('narration').classList.add('active'); $('narration-text').textContent = text; };
+            u.onend = () => { $('narration').classList.remove('active'); if (callback) callback(); };
+            u.onerror = () => { $('narration').classList.remove('active'); if (callback) callback(); };
+            synth.speak(u);
+        }
+
+        function addActor(data, lang) {
+            const role = SCRIPTS[lang][data.roleKey];
+            $('actors').innerHTML += `<div class="actor" id="actor-${data.id}"><div class="actor-hdr"><div class="actor-icon ${data.cls}">${data.icon}</div><div><div class="actor-name">${data.name}</div><div class="actor-role">#${data.id} • ${role}</div></div></div><div class="status" id="status-${data.id}"></div></div>`;
+        }
+
+        function addEvent(data, lang) {
+            const c = $('events');
+            c.querySelectorAll('.event.current').forEach(el => el.classList.remove('current'));
+            const title = typeof data.title === 'object' ? data.title[lang] : data.title;
+            const hash = data.hash ? `<span class="hash">${data.hash}</span>` : '';
+            c.innerHTML += `<div class="event ${data.eventType} current"><div class="event-hdr"><span class="tag">${data.time}</span><span class="event-title">${title}</span>${hash}</div></div>`;
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            $('btn-mute').textContent = isMuted ? SCRIPTS[currentLang].unmute : SCRIPTS[currentLang].mute;
+            if (isMuted) { synth.cancel(); $('narration').classList.remove('active'); }
+        }
+
+        function showScripts() {
+            const labels = currentLang === 'zh'
+                ? { intro: '介绍', phase1_intro: '第一阶段', phase1_operator: '运营商注册', phase1_validator: '验证器注册', phase2_intro: '第二阶段', phase3_intro: '第三阶段', phase4_intro: '第四阶段', phase5_intro: '第五阶段', phase6_intro: '第六阶段', conclusion: '结论' }
+                : { intro: 'Introduction', phase1_intro: 'Phase 1', phase1_operator: 'Operator Registration', phase1_validator: 'Validator Registration', phase2_intro: 'Phase 2', phase3_intro: 'Phase 3', phase4_intro: 'Phase 4', phase5_intro: 'Phase 5', phase6_intro: 'Phase 6', conclusion: 'Conclusion' };
+            let html = '';
+            for (const [k, v] of Object.entries(allScripts)) {
+                html += `<div class="script-sec"><div class="script-lbl">${labels[k] || k}</div><div class="script-txt">${v}</div></div>`;
+            }
+            $('script-content').innerHTML = html;
+            $('modal').classList.add('visible');
+        }
+
+        function hideScripts() { $('modal').classList.remove('visible'); }
+
+        async function runDemo(lang) {
+            const scripts = SCRIPTS[lang].narration;
+            allScripts = {};
+
+            for (const step of DEMO_EVENTS) {
+                if (!isRunning) break;
+
+                switch (step.type) {
+                    case 'narrate':
+                        const script = scripts[step.key];
+                        allScripts[step.key] = script.text;
+                        await new Promise(resolve => {
+                            speak(script.text, lang, () => {
+                                setTimeout(resolve, 500); // Small pause between narrations
+                            });
+                            // Fallback timeout in case speech fails
+                            setTimeout(resolve, script.delay);
+                        });
+                        break;
+                    case 'phase':
+                        $('phase-name').textContent = step.name[lang];
+                        break;
+                    case 'actor':
+                        addActor(step, lang);
+                        break;
+                    case 'event':
+                        addEvent(step, lang);
+                        break;
+                    case 'badge':
+                        const statusEl = $(`status-${step.actorId}`);
+                        if (statusEl) statusEl.innerHTML = '<div class="badge">+100</div>';
+                        break;
+                    case 'complete':
+                        $('phase-name').textContent = SCRIPTS[lang].complete;
+                        $('summary-text').textContent = lang === 'zh' ? '完整的ERC-8004信任层工作流程已演示。' : 'Full ERC-8004 Trust Layer workflow demonstrated.';
+                        $('summary').classList.add('visible');
+                        $('btn-script').style.display = 'inline-block';
+                        $('btn-en').disabled = false;
+                        $('btn-zh').disabled = false;
+                        isRunning = false;
+                        break;
+                }
+            }
+        }
+
+        function startDemo(lang) {
+            if (isRunning) return;
+            isRunning = true;
+            currentLang = lang;
+
+            // Reset UI
+            $('actors').innerHTML = '';
+            $('events').innerHTML = '';
+            $('summary').classList.remove('visible');
+            $('btn-script').style.display = 'none';
+            $('btn-mute').style.display = 'inline-block';
+            $('btn-en').disabled = true;
+            $('btn-zh').disabled = true;
+            $('phase-name').textContent = SCRIPTS[lang].title;
+
+            updateUI(lang);
+            runDemo(lang);
+        }
+
+        // Init
+        $('modal').addEventListener('click', e => { if (e.target.id === 'modal') hideScripts(); });
+        if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = () => { };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "trust-layer-poc",
+  "version": "1.0.0",
+  "description": "POC for ERC-8004 Trust Layer in Node.js",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "ethers": "^5.7.2",
+    "express": "^5.2.1",
+    "keccak256": "^1.0.6",
+    "merkletreejs": "^0.3.11"
+  }
+}
